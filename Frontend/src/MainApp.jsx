@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   Receipt,
@@ -7,7 +7,6 @@ import {
   FileText,
   LineChart
 } from 'lucide-react';
-
 
 import {
   PieChart,
@@ -24,7 +23,6 @@ import {
 
 import TransactionScreen from './screens/TransactionScreen';
 import InsightsScreen from './screens/InsightsScreen';
-
 
 // 🔹 ZERO STATE DASHBOARD DATA (NEW USER)
 const DASHBOARD_DATA = {
@@ -48,7 +46,23 @@ const DASHBOARD_DATA = {
 
 const MainApp = () => {
   const [activeTab, setActiveTab] = useState('dashboard');
+  const [user, setUser] = useState(null);
   const data = DASHBOARD_DATA;
+
+  // 🔐 Fetch logged-in user (Django session auth)
+  useEffect(() => {
+    fetch('http://localhost:8000/auth/profile/', {
+      credentials: 'include',
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Not authenticated');
+        return res.json();
+      })
+      .then(data => setUser(data))
+      .catch(() => {
+        console.log('User not logged in');
+      });
+  }, []);
 
   // --- DASHBOARD CONTENT ---
   const renderDashboardContent = () => (
@@ -57,7 +71,7 @@ const MainApp = () => {
       <div style={styles.pageTitleSection}>
         <h1 style={styles.pageTitle}>Dashboard</h1>
         <p style={styles.pageSubtitle}>
-          Welcome! Your financial activity will appear here once you start.
+          Welcome{user?.name ? `, ${user.name}` : ''}! Your financial activity will appear here once you start.
         </p>
       </div>
 
@@ -155,13 +169,11 @@ const MainApp = () => {
             onClick={() => setActiveTab('transactions')}
           />
           <NavItem
-  icon={<LineChart size={20} />}
-  label="Insights"
-  active={activeTab === 'insights'}
-  onClick={() => setActiveTab('insights')}
-/>
-
-        
+            icon={<LineChart size={20} />}
+            label="Insights"
+            active={activeTab === 'insights'}
+            onClick={() => setActiveTab('insights')}
+          />
         </nav>
       </aside>
 
@@ -170,16 +182,20 @@ const MainApp = () => {
         <header style={styles.header}>
           <div style={styles.profileSection}>
             <Bell color="#6B7280" size={20} />
-            <div style={styles.avatar}>U</div>
+            <div
+              title={user?.name || ''}
+              style={styles.avatar}
+            >
+              {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+            </div>
           </div>
         </header>
 
         <div style={styles.contentScroll}>
-  {activeTab === 'dashboard' && renderDashboardContent()}
-  {activeTab === 'transactions' && <TransactionScreen />}
-  {activeTab === 'insights' && <InsightsScreen />}
-</div>
-
+          {activeTab === 'dashboard' && renderDashboardContent()}
+          {activeTab === 'transactions' && <TransactionScreen />}
+          {activeTab === 'insights' && <InsightsScreen />}
+        </div>
       </main>
     </div>
   );
@@ -213,7 +229,7 @@ const styles = {
   main: { flex: 1, display: 'flex', flexDirection: 'column' },
   header: { height: 70, backgroundColor: '#fff', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'flex-end', padding: '0 32px', alignItems: 'center' },
   profileSection: { display: 'flex', alignItems: 'center', gap: 12 },
-  avatar: { width: 36, height: 36, borderRadius: '50%', backgroundColor: '#8B5CF6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 36, height: 36, borderRadius: '50%', backgroundColor: '#8B5CF6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 'bold' },
   contentScroll: { flex: 1, padding: 32, overflowY: 'auto' },
   pageTitleSection: { marginBottom: 32 },
   pageTitle: { fontSize: 28, fontWeight: 'bold' },

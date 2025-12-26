@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import api from "../api/api";
 import { useNavigate } from 'react-router-dom';
 
 const LoginPage = () => {
@@ -6,12 +7,35 @@ const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleLogin = (e) => {
-    e.preventDefault();
-    // In a real app, you would check credentials here.
-    // For now, we simply navigate to the Dashboard.
-    navigate('/app/dashboard');
-  };
+  const handleLogin = async (e) => {
+  e.preventDefault();
+
+  try {
+    const res = await fetch("http://localhost:8000/auth/login/", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      credentials: "include",   // 🔥 REQUIRED
+      body: JSON.stringify({
+        email,
+        password,
+      }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      alert(data.error || "Login failed");
+      return;
+    }
+
+    navigate("/app/dashboard");
+  } catch (err) {
+    alert("Server error");
+  }
+};
+
 
   return (
     <div className="auth-body">
